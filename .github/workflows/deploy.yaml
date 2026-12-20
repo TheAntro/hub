@@ -32,6 +32,8 @@ jobs:
       - name: Extract URL
         id: parse_url
         run: |
+          # Production cf deploy output: any workers.dev URL printed refers to
+          # the freshly deployed hub-hono Worker, which is all API_URL needs.
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-hono-deploy.log | head -1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
