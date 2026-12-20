@@ -31,7 +31,12 @@ jobs:
       - name: Extract URL
         id: parse_url
         run: |
-          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-hono-preview.log | head -1)
+          LOG=/tmp/cf-hono-preview.log
+          URL=$(awk '/"preview_urls"/ || /Preview URLs?:/ {f=1} f && /https:\/\/[^" ]+/ {print; exit}' "$LOG" \
+            | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' | head -1)
+          if [ -z "$URL" ]; then
+            URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' "$LOG" | head -1)
+          fi
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
   deploy-astro-pr-env:
@@ -61,5 +66,10 @@ jobs:
       - name: Extract URL
         id: parse_url
         run: |
-          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-preview-output.log | head -1)
+          LOG=/tmp/cf-preview-output.log
+          URL=$(awk '/"preview_urls"/ || /Preview URLs?:/ {f=1} f && /https:\/\/[^" ]+/ {print; exit}' "$LOG" \
+            | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' | head -1)
+          if [ -z "$URL" ]; then
+            URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' "$LOG" | head -1)
+          fi
           echo "url=$URL" >> "$GITHUB_OUTPUT"
