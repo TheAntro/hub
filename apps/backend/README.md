@@ -1,21 +1,21 @@
 ```txt
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ```txt
-npm run deploy
+pnpm deploy
 ```
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
+[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/cf/workers/types/):
 
 ```txt
-npm run cf-typegen
+pnpm cf-typegen
 ```
 
-Pass the `CloudflareBindings` as generics when instantiating `Hono`:
+Pass the `Env` type as generics when instantiating `Hono`:
 
 ```ts
 // src/index.ts
-const app = new Hono<{ Bindings: CloudflareBindings }>()
+const app = new Hono<{ Bindings: Env }>()
 ```
