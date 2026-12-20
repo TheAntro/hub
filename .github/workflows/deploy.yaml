@@ -39,11 +39,12 @@ jobs:
           version: 10
       - run: pnpm install --frozen-lockfile
       - name: Build Astro
-        run: pnpm build:astro
+        run: pnpm --filter @antro/hub-astro exec cf build
         env:
           API_URL: ${{ needs.deploy-hono.outputs.url }}
       - name: Deploy Frontend
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          workingDirectory: apps/frontend
+        run: pnpm --filter @antro/hub-astro exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
