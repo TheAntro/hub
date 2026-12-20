@@ -19,18 +19,19 @@ jobs:
           version: 10
       - run: pnpm install --frozen-lockfile
       - name: Deploy Hono
-        id: hono_deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          command: versions upload  --preview-alias pr-${{ github.event.number }}
-          workingDirectory: apps/backend
+        run: |
+          set -o pipefail
+          pnpm --filter @antro/hub-hono exec cf previews deploy \
+            --preview-name pr-${{ github.event.number }} \
+            | tee /tmp/cf-hono-preview.log
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
       - name: Extract URL
         id: parse_url
-        env:
-          LOGS: ${{ steps.hono_deploy.outputs.command-output }}
         run: |
-          URL=$(echo "$LOGS" | grep "Preview Alias URL" | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev')
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-hono-preview.log | head -1)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
   deploy-astro-pr-env:

@@ -8,7 +8,7 @@ jobs:
   deploy-hono:
     runs-on: ubuntu-latest
     outputs:
-      url: ${{ steps.hono_deploy.outputs.deployment-url }}
+      url: ${{ steps.parse_url.outputs.url }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -18,13 +18,22 @@ jobs:
         with:
           version: 10
       - run: pnpm install --frozen-lockfile
+      - name: Build Hono
+        run: pnpm --filter @antro/hub-hono exec cf build
       - name: Deploy Hono
-        id: hono_deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          command: deploy
-          workingDirectory: apps/backend
+        run: |
+          set -o pipefail
+          pnpm --filter @antro/hub-hono exec cf deploy --prebuilt --force \
+            | tee /tmp/cf-hono-deploy.log
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
+      - name: Extract URL
+        id: parse_url
+        run: |
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-hono-deploy.log | head -1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
 
   deploy-astro:
     runs-on: ubuntu-latest
