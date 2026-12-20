@@ -45,14 +45,20 @@ jobs:
         with:
           version: 10
       - run: pnpm install --frozen-lockfile
-      - name: Build Astro
-        run: pnpm build:astro
+      - name: Deploy Preview
+        id: cf_preview
+        run: |
+          set -o pipefail
+          pnpm --filter @antro/hub-astro exec cf previews deploy \
+            --preview-name pr-${{ github.event.number }} \
+            | tee /tmp/cf-preview-output.log
         env:
           API_URL: ${{ needs.deploy-hono-pr-env.outputs.url }}
-      - name: Deploy Preview
-        id: wrangler_deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          command: versions upload --preview-alias pr-${{ github.event.number }}
-          workingDirectory: apps/frontend
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
+      - name: Extract URL
+        id: parse_url
+        run: |
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-preview-output.log | head -1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
