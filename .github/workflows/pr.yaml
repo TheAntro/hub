@@ -5,43 +5,8 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  deploy-hono-pr-env:
+  deploy:
     runs-on: ubuntu-latest
-    outputs:
-      url: ${{ steps.parse_url.outputs.url }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10
-      - run: pnpm install --frozen-lockfile
-      - name: Deploy Hono
-        run: |
-          set -o pipefail
-          pnpm --filter @antro/hub-hono exec cf previews deploy \
-            --preview-name pr-${{ github.event.number }} \
-            | tee /tmp/cf-hono-preview.log
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_SEND_TELEMETRY: "false"
-      - name: Extract URL
-        id: parse_url
-        run: |
-          LOG=/tmp/cf-hono-preview.log
-          URL=$(awk '/"preview_urls"/ || /Preview URLs?:/ {f=1} f && /https:\/\/[^" ]+/ {print; exit}' "$LOG" \
-            | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' | head -1)
-          if [ -z "$URL" ]; then
-            URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' "$LOG" | head -1)
-          fi
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-
-  deploy-astro-pr-env:
-    runs-on: ubuntu-latest
-    needs: deploy-hono-pr-env
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -52,24 +17,8 @@ jobs:
           version: 10
       - run: pnpm install --frozen-lockfile
       - name: Deploy Preview
-        id: cf_preview
-        run: |
-          set -o pipefail
-          pnpm --filter @antro/hub-astro exec cf previews deploy \
-            --preview-name pr-${{ github.event.number }} \
-            | tee /tmp/cf-preview-output.log
+        run: pnpm --filter @antro/hub-astro exec cf previews deploy --preview-name pr-${{ github.event.number }}
         env:
-          API_URL: ${{ needs.deploy-hono-pr-env.outputs.url }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_SEND_TELEMETRY: "false"
-      - name: Extract URL
-        id: parse_url
-        run: |
-          LOG=/tmp/cf-preview-output.log
-          URL=$(awk '/"preview_urls"/ || /Preview URLs?:/ {f=1} f && /https:\/\/[^" ]+/ {print; exit}' "$LOG" \
-            | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' | head -1)
-          if [ -z "$URL" ]; then
-            URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' "$LOG" | head -1)
-          fi
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
