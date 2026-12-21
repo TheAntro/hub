@@ -2,12 +2,10 @@
   "name": "@antro/hub",
   "private": true,
   "scripts": {
-    "dev:astro": "pnpm --filter @antro/hub-astro dev",
-    "dev:hono": "pnpm --filter @antro/hub-hono dev",
-    "build:astro": "pnpm --filter @antro/hub-astro build",
+    "dev": "pnpm --filter @antro/hub-astro dev",
+    "build": "pnpm --filter @antro/hub-astro build",
     "lint": "oxlint .",
-    "prepare": "git config core.hooksPath .githooks",
-    "dev": "pnpm --filter \"./apps/**\" --parallel dev"
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "eslint-plugin-no-comment-slop": "^0.6.1",

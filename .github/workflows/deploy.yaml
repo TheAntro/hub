@@ -5,10 +5,8 @@ on:
       - main
 
 jobs:
-  deploy-hono:
+  deploy:
     runs-on: ubuntu-latest
-    outputs:
-      url: ${{ steps.parse_url.outputs.url }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -18,41 +16,9 @@ jobs:
         with:
           version: 10
       - run: pnpm install --frozen-lockfile
-      - name: Build Hono
-        run: pnpm --filter @antro/hub-hono exec cf build
-      - name: Deploy Hono
-        run: |
-          set -o pipefail
-          pnpm --filter @antro/hub-hono exec cf deploy --prebuilt --force \
-            | tee /tmp/cf-hono-deploy.log
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_SEND_TELEMETRY: "false"
-      - name: Extract URL
-        id: parse_url
-        run: |
-          # cf deploy prints the deployed Worker's workers.dev URL.
-          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev[^" ]*' /tmp/cf-hono-deploy.log | head -1)
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-
-  deploy-astro:
-    runs-on: ubuntu-latest
-    needs: deploy-hono
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10
-      - run: pnpm install --frozen-lockfile
-      - name: Build Astro
+      - name: Build
         run: pnpm --filter @antro/hub-astro exec cf build
-        env:
-          API_URL: ${{ needs.deploy-hono.outputs.url }}
-      - name: Deploy Frontend
+      - name: Deploy
         run: pnpm --filter @antro/hub-astro exec cf deploy --prebuilt
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

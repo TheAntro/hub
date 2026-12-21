@@ -15,7 +15,6 @@
     "generate-types": "cf workers types"
   },
   "dependencies": {
-    "@antro/hub-hono": "workspace:*",
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/react": "^7.1.10",
     "@fontsource-variable/geist": "^5.3.1",
