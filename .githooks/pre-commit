@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ ! -x node_modules/.bin/oxlint ]; then
+  exit 0
+fi
+exec node_modules/.bin/oxlint .
