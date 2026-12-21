@@ -23,8 +23,11 @@ jobs:
       - name: Deploy Hono
         run: |
           set -o pipefail
+          # `cf deploy` writes its status output (including the deployed
+          # workers.dev URL) to stderr, so redirect stderr to stdout before
+          # piping to tee, otherwise the URL is never captured.
           pnpm --filter @antro/hub-hono exec cf deploy --prebuilt --force \
-            | tee /tmp/cf-hono-deploy.log
+            2>&1 | tee /tmp/cf-hono-deploy.log
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
