@@ -5,6 +5,12 @@
     "dev:astro": "pnpm --filter @antro/hub-astro dev",
     "dev:hono": "pnpm --filter @antro/hub-hono dev",
     "build:astro": "pnpm --filter @antro/hub-astro build",
+    "lint": "oxlint .",
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "pnpm --filter \"./apps/**\" --parallel dev"
+  },
+  "devDependencies": {
+    "eslint-plugin-no-comment-slop": "^0.6.1",
+    "oxlint": "^1.98.0"
   }
 }

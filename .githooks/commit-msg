@@ -1,0 +1,23 @@
+#!/bin/sh
+subject=$(head -n 1 "$1")
+case "$subject" in
+  "" | "#"* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+
+status=0
+length=${#subject}
+if [ "$length" -gt 72 ]; then
+  echo "commit-msg gate: subject is $length chars (max 72). State the change, not the story." >&2
+  status=1
+fi
+case "$subject" in
+  *.) echo "commit-msg gate: drop the trailing period on the subject." >&2; status=1 ;;
+esac
+tells=$(grep -inE '\b(utilize|utilise|leverage|delve|facilitate|streamline|seamless|seamlessly|robust|comprehensive|meticulous|crucial|pivotal|myriad|plethora)\b' "$1")
+if [ -n "$tells" ]; then
+  echo "commit-msg gate: generated-prose tells found. Say it plainly:" >&2
+  echo "$tells" >&2
+  status=1
+fi
+exit $status
