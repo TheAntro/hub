@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@astrojs/react";
 
 export default defineConfig({
-  output: "static",
+  output: "server",
   adapter: cloudflare(),
   vite: {
     plugins: [tailwindcss()],
