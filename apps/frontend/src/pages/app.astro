@@ -1,0 +1,28 @@
+---
+import Base from "@/layouts/Base.astro";
+import { buttonVariants } from "@/components/ui/button";
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect("/api/auth/login");
+}
+
+const greeting = user.name ? `Welcome, ${user.name}` : "Welcome";
+const contact = user.email ?? user.username ?? user.id;
+---
+
+<Base>
+  <main class="min-h-screen grid place-items-center p-6">
+    <div class="w-full max-w-md space-y-6 rounded-2xl border bg-card p-8 text-center">
+      <div class="space-y-1">
+        <h1 class="text-3xl font-bold text-mist-300">{greeting}</h1>
+        <p class="text-mist-500">{contact}</p>
+      </div>
+      <form method="POST" action="/api/auth/logout">
+        <button type="submit" class={buttonVariants({ variant: "outline" })}>
+          Sign out
+        </button>
+      </form>
+    </div>
+  </main>
+</Base>

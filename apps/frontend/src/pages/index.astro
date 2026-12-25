@@ -1,6 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { Features } from "@/components/Features.tsx";
+import { buttonVariants } from "@/components/ui/button";
 
 export const prerender = true;
 ---
@@ -17,6 +18,11 @@ export const prerender = true;
                 <p class="text-lg lg:text-2xl text-mist-500">
                     The one place for your daily things
                 </p>
+                <div>
+                    <a href="/api/auth/login" class={buttonVariants({ size: "lg" })}>
+                        Get Started
+                    </a>
+                </div>
             </div>
         </div>
         <div class="snap-start min-h-screen grid place-items-center">
