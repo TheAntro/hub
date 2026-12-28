@@ -4,7 +4,9 @@ import { getAuthConfig } from "@/lib/auth/config";
 import { completeLogin, buildLogoutUrl, startLogin } from "@/lib/auth/oidc";
 import { sanitizeReturnTo } from "@/lib/auth/return-to";
 import { readAuth, setPendingLogin, takePendingLogin, writeAuth } from "@/lib/auth/session";
-import type { AuthEnv } from "@/lib/auth/user";
+import { toAuthUser, type AuthEnv } from "@/lib/auth/user";
+import { getDatabase } from "@/lib/db/client";
+import { persistLogin } from "@/lib/db/users";
 
 export const authRoutes = new Hono<AuthEnv>();
 
@@ -50,8 +52,16 @@ authRoutes.get("/callback", async (c) => {
 
   try {
     const config = getAuthConfig();
-    const record = await completeLogin(config, new URL(c.req.url), pending);
-    await writeAuth(session, record);
+    const result = await completeLogin(config, new URL(c.req.url), pending);
+    const persisted = await persistLogin(
+      getDatabase(),
+      config.issuer.href,
+      result.profile.subject,
+    );
+    await writeAuth(session, {
+      user: toAuthUser(persisted.id, result.profile),
+      idToken: result.idToken,
+    });
     return c.redirect(sanitizeReturnTo(pending.returnTo), 302);
   } catch (error) {
     console.error("auth callback failed", error instanceof Error ? error.name : "unknown");

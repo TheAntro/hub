@@ -55,8 +55,8 @@ describe("OIDC login", () => {
       callbackUrl(login.state),
       login,
     );
-    expect(record.user).toEqual({
-      id: "user-1",
+    expect(record.profile).toEqual({
+      subject: "user-1",
       name: "Ada Lovelace",
       email: "ada@example.com",
       emailVerified: true,

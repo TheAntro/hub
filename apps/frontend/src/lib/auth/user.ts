@@ -9,6 +9,15 @@ export interface AuthUser {
   username: string | null;
 }
 
+export interface IdentityProfile {
+  subject: string;
+  name: string | null;
+  email: string | null;
+  emailVerified: boolean | null;
+  picture: string | null;
+  username: string | null;
+}
+
 export type AuthVariables = {
   user: AuthUser | null;
 };
@@ -23,19 +32,30 @@ const optionalString = (value: unknown): string | null =>
 const optionalBoolean = (value: unknown): boolean | null =>
   typeof value === "boolean" ? value : null;
 
-export function toAuthUser(claims: Record<string, unknown>): AuthUser {
-  const id = optionalString(claims.sub);
-  if (!id) {
+export function toIdentityProfile(claims: Record<string, unknown>): IdentityProfile {
+  const subject = optionalString(claims.sub);
+  if (!subject) {
     throw new Error("missing_sub");
   }
 
   return {
-    id,
+    subject,
     name: optionalString(claims.name),
     email: optionalString(claims.email),
     emailVerified: optionalBoolean(claims.email_verified),
     picture: optionalString(claims.picture),
     username: optionalString(claims.username),
+  };
+}
+
+export function toAuthUser(id: string, profile: IdentityProfile): AuthUser {
+  return {
+    id,
+    name: profile.name,
+    email: profile.email,
+    emailVerified: profile.emailVerified,
+    picture: profile.picture,
+    username: profile.username,
   };
 }
 

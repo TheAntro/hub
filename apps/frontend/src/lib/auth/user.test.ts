@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { authRecordSchema, toAuthUser } from "./user";
+import { authRecordSchema, toAuthUser, toIdentityProfile } from "./user";
 
-describe("toAuthUser", () => {
+describe("toIdentityProfile", () => {
   it("maps all standard claims", () => {
     expect(
-      toAuthUser({
+      toIdentityProfile({
         sub: "user-1",
         name: "Ada Lovelace",
         email: "ada@example.com",
@@ -13,7 +13,7 @@ describe("toAuthUser", () => {
         username: "ada",
       }),
     ).toEqual({
-      id: "user-1",
+      subject: "user-1",
       name: "Ada Lovelace",
       email: "ada@example.com",
       emailVerified: true,
@@ -23,8 +23,8 @@ describe("toAuthUser", () => {
   });
 
   it("maps missing optional claims to nulls", () => {
-    expect(toAuthUser({ sub: "user-1" })).toEqual({
-      id: "user-1",
+    expect(toIdentityProfile({ sub: "user-1" })).toEqual({
+      subject: "user-1",
       name: null,
       email: null,
       emailVerified: null,
@@ -34,15 +34,37 @@ describe("toAuthUser", () => {
   });
 
   it("keeps a false email_verified claim", () => {
-    expect(toAuthUser({ sub: "user-1", email_verified: false }).emailVerified).toBe(false);
+    expect(toIdentityProfile({ sub: "user-1", email_verified: false }).emailVerified).toBe(false);
   });
 
   it.each([{}, { sub: "" }, { sub: 42 }, { sub: null }])(
     "rejects a missing or invalid subject in %j",
     (claims) => {
-      expect(() => toAuthUser(claims)).toThrow("missing_sub");
+      expect(() => toIdentityProfile(claims)).toThrow("missing_sub");
     },
   );
+});
+
+describe("toAuthUser", () => {
+  it("sets the app user id and carries Logto profile claims", () => {
+    expect(
+      toAuthUser("local-user-1", {
+        subject: "user-1",
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        emailVerified: true,
+        picture: "https://example.com/ada.png",
+        username: "ada",
+      }),
+    ).toEqual({
+      id: "local-user-1",
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      emailVerified: true,
+      picture: "https://example.com/ada.png",
+      username: "ada",
+    });
+  });
 });
 
 describe("authRecordSchema", () => {
