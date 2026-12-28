@@ -4,8 +4,10 @@ import { app as apiApp } from "@/server";
 import { withUser } from "./auth";
 import { FakeSession } from "@/test/fake-session";
 import { createOidcFixture, type OidcFixture } from "@/test/oidc-fixture";
+import { env } from "cloudflare:workers";
 import { AUTH_KEY, PENDING_LOGIN_KEY, readAuth, writeAuth } from "@/lib/auth/session";
 import type { AuthEnv, AuthRecord } from "@/lib/auth/user";
+import { getDatabase } from "@/lib/db/client";
 
 const testState = vi.hoisted(() => ({
   session: undefined as unknown,
@@ -52,13 +54,17 @@ describe("auth routes", () => {
     app.route("/api", apiApp);
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     fixture.reset();
     session = new FakeSession();
     testState.session = session;
     testState.config = fixture.config;
     testState.setSharedLocalsUser.mockReset();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM user_identities"),
+      env.DB.prepare("DELETE FROM users"),
+    ]);
   });
 
   afterEach(() => {
@@ -132,7 +138,29 @@ describe("auth routes", () => {
     expect(session.has(PENDING_LOGIN_KEY)).toBe(false);
 
     const auth = await readAuth(session);
-    expect(auth?.user.id).toBe("user-1");
+    expect(auth?.user).toMatchObject({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      emailVerified: true,
+      picture: "https://example.com/ada.png",
+      username: "ada",
+    });
+    expect(auth?.user.id).toBeTruthy();
+    expect(auth?.user.id).not.toBe("user-1");
+    expect(auth?.idToken.split(".")).toHaveLength(3);
+
+    const { users, userIdentities } = await import("@/lib/db/schema");
+    const db = getDatabase();
+    const storedUsers = await db.select().from(users);
+    expect(storedUsers).toHaveLength(1);
+    expect(Object.keys(storedUsers[0]!).sort()).toEqual(["createdAt", "id", "updatedAt"]);
+    expect(await db.select().from(userIdentities)).toEqual([
+      expect.objectContaining({
+        userId: auth!.user.id,
+        issuer: fixture.config.issuer.href,
+        subject: "user-1",
+      }),
+    ]);
     expect(fixture.calls.token).toHaveLength(1);
     expect(fixture.calls.token[0]!.get("code_verifier")).toBe(pending.codeVerifier);
   });

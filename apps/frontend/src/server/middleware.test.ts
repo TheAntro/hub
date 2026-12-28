@@ -23,6 +23,12 @@ vi.mock("@/lib/auth/config", () => ({
   },
 }));
 
+vi.mock("@/lib/db/client", () => ({
+  getDatabase: () => {
+    throw new Error("database is not used in middleware tests");
+  },
+}));
+
 const user: AuthUser = {
   id: "user-1",
   name: "Ada Lovelace",

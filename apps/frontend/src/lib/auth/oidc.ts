@@ -1,7 +1,7 @@
 import * as client from "openid-client";
 import type { AuthConfig } from "./config";
 import type { PendingLogin } from "./session";
-import { toAuthUser, type AuthRecord } from "./user";
+import { toIdentityProfile, type IdentityProfile } from "./user";
 
 let configurationPromise: Promise<client.Configuration> | undefined;
 
@@ -45,11 +45,16 @@ export async function startLogin(config: AuthConfig, redirectUri: string): Promi
   return { url, state, nonce, codeVerifier };
 }
 
+export interface LoginResult {
+  profile: IdentityProfile;
+  idToken: string;
+}
+
 export async function completeLogin(
   config: AuthConfig,
   currentUrl: URL,
   pending: Pick<PendingLogin, "state" | "nonce" | "codeVerifier">,
-): Promise<AuthRecord> {
+): Promise<LoginResult> {
   const configuration = await getConfiguration(config);
   const tokens = await client.authorizationCodeGrant(configuration, currentUrl, {
     pkceCodeVerifier: pending.codeVerifier,
@@ -66,7 +71,7 @@ export async function completeLogin(
     throw new Error("missing_id_token");
   }
   return {
-    user: toAuthUser(claims),
+    profile: toIdentityProfile(claims),
     idToken: tokens.id_token,
   };
 }
