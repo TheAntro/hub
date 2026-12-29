@@ -7,6 +7,10 @@ on:
 permissions:
   pull-requests: write
 
+concurrency:
+  group: pr-${{ github.event.number }}-preview
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -19,6 +23,12 @@ jobs:
         with:
           version: 10
       - run: pnpm install --frozen-lockfile
+      - name: Apply D1 migrations to hub-preview
+        run: pnpm --filter @antro/hub-astro exec cf d1 migrations apply 39708c76-c96a-4b9a-80cb-1fe854ac64c2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
       - name: Deploy Preview
         id: deploy
         run: |

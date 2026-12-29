@@ -10,7 +10,7 @@ One Cloudflare Worker: Astro UI with a Hono API at `/api`, authenticated with Lo
 - Copy `.dev.vars.example` to `.dev.vars` and add the Logto client secret. `LOGTO_ENDPOINT` and `LOGTO_CLIENT_ID` live in `cloudflare.config.ts`.
 - Cloudflare: set `LOGTO_CLIENT_SECRET` on Production and Previews Base (Worker settings → Variables and Secrets).
 - D1 and KV resource IDs live in `cloudflare.config.ts`: production uses `hub_d1` and `hub-session`; Previews share `hub-preview` (D1) and `hub-preview-sessions` (KV).
-- Apply D1 migrations with `cf d1 migrations apply <DATABASE_ID> --local` for local development and without `--local` for production and previews. Use the database IDs from `cloudflare.config.ts`.
+- D1 migrations apply in CI: PR preview deploys apply them to `hub-preview`, production deploys to `hub_d1`. For local development run `cf d1 migrations apply <DATABASE_ID> --local` with the IDs from `cloudflare.config.ts`. The `CLOUDFLARE_API_TOKEN` secret needs D1 Edit permission; the Edit Cloudflare Workers token template covers deploys and migrations.
 - `pnpm dev` serves `http://localhost:4321`.
 
 ## Database
