@@ -1,28 +1,37 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { buttonVariants } from "@/components/ui/button";
+import { GoalsApp } from "@/components/goals/GoalsApp";
+import { getDatabase } from "@/lib/db/client";
+import { listGoalViews } from "@/lib/goals/service";
 
 const user = Astro.locals.user;
 if (!user) {
   return Astro.redirect("/api/auth/login");
 }
 
-const greeting = user.name ? `Welcome, ${user.name}` : "Welcome";
-const contact = user.email ?? user.username ?? user.id;
+const goals = await listGoalViews(getDatabase(), user.id);
 ---
 
 <Base>
-  <main class="min-h-screen grid place-items-center p-6">
-    <div class="w-full max-w-md space-y-6 rounded-2xl border bg-card p-8 text-center">
-      <div class="space-y-1">
-        <h1 class="text-3xl font-bold text-mist-300">{greeting}</h1>
-        <p class="text-mist-500">{contact}</p>
+  <div class="flex h-svh flex-col bg-background">
+    <header class="border-b border-border/60">
+      <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <h1 class="text-xl font-bold text-mist-300">Hub</h1>
+        <form method="POST" action="/api/auth/logout">
+          <button
+            type="submit"
+            class={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            Sign out
+          </button>
+        </form>
       </div>
-      <form method="POST" action="/api/auth/logout">
-        <button type="submit" class={buttonVariants({ variant: "outline" })}>
-          Sign out
-        </button>
-      </form>
-    </div>
-  </main>
+    </header>
+    <main class="min-h-0 flex-1 overflow-y-auto">
+      <div class="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+        <GoalsApp initialGoals={goals} client:only="react" />
+      </div>
+    </main>
+  </div>
 </Base>

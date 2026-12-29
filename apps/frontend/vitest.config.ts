@@ -6,24 +6,41 @@ import path from "node:path";
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
-  plugins: [
-    cloudflareTest(async () => ({
-      config: true,
-      miniflare: {
-        bindings: {
-          TEST_MIGRATIONS: await readD1Migrations(path.join(projectRoot, "migrations")),
-          LOGTO_CLIENT_SECRET: "test-secret",
-        },
-      },
-    })),
-  ],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
   test: {
-    include: ["src/**/*.test.ts"],
-    setupFiles: ["./src/test/apply-migrations.ts"],
+    projects: [
+      {
+        extends: true,
+        plugins: [
+          cloudflareTest(async () => ({
+            config: true,
+            miniflare: {
+              bindings: {
+                TEST_MIGRATIONS: await readD1Migrations(path.join(projectRoot, "migrations")),
+                LOGTO_CLIENT_SECRET: "test-secret",
+              },
+            },
+          })),
+        ],
+        test: {
+          name: "worker",
+          include: ["src/**/*.test.ts"],
+          setupFiles: ["./src/test/apply-migrations.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "components",
+          environment: "happy-dom",
+          include: ["src/**/*.test.tsx"],
+          setupFiles: ["./src/test/component-setup.ts"],
+        },
+      },
+    ],
   },
 });
