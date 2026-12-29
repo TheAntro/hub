@@ -484,16 +484,16 @@ describe("goal routes", () => {
 
     const patchTaskResponse = await patchJson(`/api/tasks/${taskId}`, {
       cadence: "monthly",
-      targetCount: 5,
+      targetCount: 4,
     });
     expect(patchTaskResponse.status).toBe(200);
     const patchedTaskGoal = await readGoal(patchTaskResponse);
     expect(patchedTaskGoal.tasks[0]).toMatchObject({
       title: "Read",
       cadence: "monthly",
-      targetCount: 5,
+      targetCount: 4,
     });
-    expect(patchedTaskGoal.tasks[0]!.progress.current?.target).toBe(5);
+    expect(patchedTaskGoal.tasks[0]!.progress.current?.target).toBe(4);
 
     const deleteTaskResponse = await app.request(`https://app.test/api/tasks/${taskId}`, {
       method: "DELETE",
@@ -588,5 +588,72 @@ describe("goal routes", () => {
     expect("completions" in summaryTask).toBe(false);
     expect(summaryTask.progress.totalDone).toBe(1);
     expect(summaryTask.progress.current?.done).toBe(1);
+    expect(summaryTask.lastCompletion?.id).toBeTruthy();
+    expect(summaryTask.lastCompletion?.completedAt).toBeTruthy();
+  });
+
+  it("exposes the most recent in-window completion on summaries and detail views", async () => {
+    await signIn();
+    const db = getDatabase();
+    const now = new Date();
+    const startDate = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
+    const endDate = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+    const goal = await createGoal(db, "user-1", { title: "Windowed", startDate, endDate });
+    const task = await addTask(db, goal.id, {
+      title: "Run",
+      cadence: "weekly",
+      targetCount: 2,
+    });
+
+    const beforeWindow = await addCompletion(
+      db,
+      task.id,
+      new Date(startDate.getTime() - 60_000),
+    );
+    const earlier = await addCompletion(
+      db,
+      task.id,
+      new Date(now.getTime() - 2 * 60 * 60 * 1000),
+    );
+    const latest = await addCompletion(db, task.id, new Date(now.getTime() - 60 * 60 * 1000));
+    await addCompletion(db, task.id, new Date(endDate.getTime() + 60_000));
+
+    const listResponse = await app.request("https://app.test/api/goals");
+    const { goals } = (await listResponse.json()) as { goals: GoalView[] };
+    const summaryTask = goals[0]!.tasks[0]!;
+    expect(summaryTask.lastCompletion).toEqual({
+      id: latest.id,
+      completedAt: latest.completedAt.toISOString(),
+    });
+
+    const detailResponse = await app.request(`https://app.test/api/goals/${goal.id}`);
+    const detail = await readGoal(detailResponse);
+    const detailTask = detail.tasks[0]!;
+    expect(detailTask.lastCompletion).toEqual(summaryTask.lastCompletion);
+    expect(detailTask.completions).toHaveLength(4);
+    expect(detailTask.completions![0]!.id).toBe(beforeWindow.id);
+
+    await app.request(`https://app.test/api/tasks/${task.id}/completions/${latest.id}`, {
+      method: "DELETE",
+    });
+    const afterUndo = await readGoal(
+      await app.request(`https://app.test/api/goals/${goal.id}`),
+    );
+    expect(afterUndo.tasks[0]!.lastCompletion).toEqual({
+      id: earlier.id,
+      completedAt: earlier.completedAt.toISOString(),
+    });
+  });
+
+  it("returns a null lastCompletion for tasks without in-window completions", async () => {
+    await signIn();
+    const { goal } = await createGoalViaApi({ title: "Empty", durationMonths: 1 });
+    const addTaskResponse = await postJson(`/api/goals/${goal.id}/tasks`, {
+      title: "Run",
+      cadence: "weekly",
+      targetCount: 2,
+    });
+    const withTask = await readGoal(addTaskResponse);
+    expect(withTask.tasks[0]!.lastCompletion).toBeNull();
   });
 });
