@@ -26,3 +26,7 @@ pnpm-debug.log*
 
 # Cloudflare
 .cloudflare/
+
+# playwright
+test-results/
+playwright-report/

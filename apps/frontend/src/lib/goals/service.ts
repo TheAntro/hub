@@ -50,6 +50,7 @@ export interface TaskView {
   cadence: Cadence;
   targetCount: number;
   progress: TaskProgressView;
+  lastCompletion: CompletionView | null;
   completions?: CompletionView[];
 }
 
@@ -108,12 +109,27 @@ export function buildGoalView(
         : null,
     };
 
+    const inWindowCompletions = taskCompletions.filter((completion) => {
+      const time = completion.completedAt.getTime();
+      return time >= goal.startDate.getTime() && time < goal.endDate.getTime();
+    });
+    const latestCompletion = inWindowCompletions.reduce<TaskCompletionRow | null>(
+      (latest, completion) =>
+        !latest || completion.completedAt.getTime() >= latest.completedAt.getTime()
+          ? completion
+          : latest,
+      null,
+    );
+
     const taskView: TaskView = {
       id: task.id,
       title: task.title,
       cadence: task.cadence,
       targetCount: task.targetCount,
       progress: progressView,
+      lastCompletion: latestCompletion
+        ? { id: latestCompletion.id, completedAt: latestCompletion.completedAt.toISOString() }
+        : null,
     };
 
     if (detail) {
